@@ -1,0 +1,644 @@
+[
+	{
+		"name": "Test_VerifyDLL",
+		"order": 1,
+		"desc": "Testar se a DLL MCWJson existe e se tem a versão correta.",
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvItemRef",
+				"order": 2,
+				"type": "kItemref",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvLstObjs",
+				"order": 5,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvnVersaoAtual",
+				"order": 3,
+				"type": "kNumber",
+				"subtype": "k2dp",
+				"sublen": 0
+			},
+			{
+				"name": "lvnVersaoEsperada",
+				"order": 4,
+				"type": "kNumber",
+				"subtype": "k2dp",
+				"sublen": 0,
+				"initval": "1.8"
+			}
+		]
+	},
+	{
+		"name": "Test_ReadSimpleJson",
+		"order": 2,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvbOk",
+				"order": 3,
+				"type": "kBoolean",
+				"subtype": 0,
+				"sublen": 0
+			},
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcLongText",
+				"order": 13,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcObjectdescription",
+				"order": 11,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcObjetId",
+				"order": 10,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcText",
+				"order": 12,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvdDate",
+				"order": 4,
+				"type": "kDate",
+				"subtype": "kDate1980",
+				"sublen": 0
+			},
+			{
+				"name": "lvdHour",
+				"order": 5,
+				"type": "kDate",
+				"subtype": "kDatetime",
+				"sublen": 4
+			},
+			{
+				"name": "lvLstResult",
+				"order": 7,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoReader",
+				"order": 8,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Reader",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 9,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "Test_ReadComplexJson",
+		"order": 3,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvbOk",
+				"order": 3,
+				"type": "kBoolean",
+				"subtype": 0,
+				"sublen": 0
+			},
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcLongText",
+				"order": 13,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcObjectDescription",
+				"order": 11,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcObjectId",
+				"order": 10,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcText",
+				"order": 12,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvdDate",
+				"order": 4,
+				"type": "kDate",
+				"subtype": "kDate1980",
+				"sublen": 0
+			},
+			{
+				"name": "lvdHour",
+				"order": 5,
+				"type": "kDate",
+				"subtype": "kDatetime",
+				"sublen": 4
+			},
+			{
+				"name": "lvLstResult",
+				"order": 7,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoReader",
+				"order": 8,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Reader",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 9,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "Test_ReadSimpleArray",
+		"order": 4,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvbOk",
+				"order": 3,
+				"type": "kBoolean",
+				"subtype": 0,
+				"sublen": 0
+			},
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvLstResult",
+				"order": 7,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoReader",
+				"order": 8,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Reader",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 9,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "Test_ReadArrayOfObjects",
+		"order": 5,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvbOk",
+				"order": 3,
+				"type": "kBoolean",
+				"subtype": 0,
+				"sublen": 0
+			},
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvLstResult",
+				"order": 7,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoReader",
+				"order": 8,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Reader",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 9,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "_",
+		"order": 6,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+
+		],
+		"empty": true
+	},
+	{
+		"name": "_CreateValues",
+		"order": 7,
+		"pvardefs": [
+			{
+				"name": "pRefRowValores",
+				"order": 1,
+				"type": "kFieldreference",
+				"subtype": 0,
+				"sublen": 0,
+				"param": 1
+			},
+			{
+				"name": "pRefRow",
+				"order": 2,
+				"type": "kFieldreference",
+				"subtype": 0,
+				"sublen": 0,
+				"param": 2
+			},
+			{
+				"name": "pRefList",
+				"order": 3,
+				"type": "kFieldreference",
+				"subtype": 0,
+				"sublen": 0,
+				"param": 3
+			}
+		],
+		"lvardefs": [
+
+		]
+	},
+	{
+		"name": "Test_WriteComplexJson",
+		"order": 8,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvLst",
+				"order": 3,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 5,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			},
+			{
+				"name": "lvoWriter",
+				"order": 4,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\StyledWriter",
+				"sublen": 0
+			},
+			{
+				"name": "lvRow",
+				"order": 2,
+				"type": "kRow",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvRowValores",
+				"order": 1,
+				"type": "kRow",
+				"subtype": "",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "Test_WriteComplexListJson",
+		"order": 9,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvLst",
+				"order": 3,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvLstFinal",
+				"order": 7,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 5,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			},
+			{
+				"name": "lvoWriter",
+				"order": 4,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\StyledWriter",
+				"sublen": 0
+			},
+			{
+				"name": "lvRow",
+				"order": 2,
+				"type": "kRow",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvRowValores",
+				"order": 1,
+				"type": "kRow",
+				"subtype": "",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "Test_WriteComplexJsonSet",
+		"order": 10,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvcJson",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvLst",
+				"order": 11,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 5,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			},
+			{
+				"name": "lvoWriter",
+				"order": 4,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\StyledWriter",
+				"sublen": 0
+			},
+			{
+				"name": "lvRow",
+				"order": 10,
+				"type": "kRow",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lvRowValores",
+				"order": 1,
+				"type": "kRow",
+				"subtype": "",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "__",
+		"order": 11,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+
+		],
+		"empty": true
+	},
+	{
+		"name": "$Test_JsonValue",
+		"order": 12,
+		"desc": "Gerar uma String Json a partir de valores individuais",
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lvcErrorMessage",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvcJson",
+				"order": 5,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvnInteger32",
+				"order": 9,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0,
+				"initval": "12345"
+			},
+			{
+				"name": "lvnInteger32Ret",
+				"order": 10,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lvnInteger64",
+				"order": 1,
+				"type": "kInteger",
+				"subtype": "k64bitint",
+				"sublen": 0,
+				"initval": "1234567"
+			},
+			{
+				"name": "lvnInteger64Ret",
+				"order": 2,
+				"type": "kInteger",
+				"subtype": "k64bitint",
+				"sublen": 0
+			},
+			{
+				"name": "lvnIntegerShort",
+				"order": 7,
+				"type": "kInteger",
+				"subtype": "kShortint",
+				"sublen": 0,
+				"initval": "123"
+			},
+			{
+				"name": "lvnIntegerShortRet",
+				"order": 8,
+				"type": "kInteger",
+				"subtype": "kShortint",
+				"sublen": 0
+			},
+			{
+				"name": "lvnNumber0dp",
+				"order": 11,
+				"type": "kNumber",
+				"subtype": "k0dp",
+				"sublen": 0,
+				"initval": "123456789"
+			},
+			{
+				"name": "lvnNumber0dpRet",
+				"order": 12,
+				"type": "kNumber",
+				"subtype": "k0dp",
+				"sublen": 0
+			},
+			{
+				"name": "lvnNumber2dp",
+				"order": 13,
+				"type": "kNumber",
+				"subtype": "k2dp",
+				"sublen": 0,
+				"initval": "123456789.12"
+			},
+			{
+				"name": "lvnNumber2dpRet",
+				"order": 14,
+				"type": "kNumber",
+				"subtype": "k2dp",
+				"sublen": 0
+			},
+			{
+				"name": "lvnNumber4dp",
+				"order": 15,
+				"type": "kNumber",
+				"subtype": "k4dp",
+				"sublen": 0,
+				"initval": "1234.1234"
+			},
+			{
+				"name": "lvnNumber4dpRet",
+				"order": 16,
+				"type": "kNumber",
+				"subtype": "k4dp",
+				"sublen": 0
+			},
+			{
+				"name": "lvoValue",
+				"order": 3,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\Value",
+				"sublen": 0
+			},
+			{
+				"name": "lvoWriter",
+				"order": 4,
+				"type": "kObject",
+				"subtype": ".MCWJson.MCWJson\\StyledWriter",
+				"sublen": 0
+			}
+		]
+	}
+]

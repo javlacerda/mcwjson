@@ -1,0 +1,38 @@
+Calculate lvcText as "Simple Text"
+Calculate lvcLongText as "Long Text: abcdefghijklmnopqrstuvwxyz  abcdefghijklmnopqrstuvwxyz  abcdefghijklmnopqrstuvwxyz  abcdefghijklmnopqrstuvwxyz  abcdefghijklmnopqrstuvwxyz  abcdefghijklmnopqrstuvwxyz 1234567890 ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+Calculate lvcObjectId as "AAA"
+Calculate lvcObjectDescription as "Description AAA"
+Calculate lvdDate as dat("31/12/2019","D/M/y")
+Calculate lvdHour as tim((10*60*60)+(11*60)+12)
+
+Begin text block
+Text:{
+Text:"dateValue":"2019-12-31",
+Text:"dateTimeValue":"2019-12-31T10:11:12",
+Text:"hourValue":"T10:11:12",
+Text:"textValue":"[lvcText]",
+Text:"longTextValue":"[lvcLongText]",
+Text:"booleanFalseValue": false,
+Text:"booleanTrueValue": true,
+Text:"integerValue":123,
+Text:"decimalValue":123.321,
+Text:"nullValue":null,
+Text:"objetValue": {
+Text:"id":"[lvcObjectId]",
+Text:"description":"[lvcObjectDescription]"
+Text:},
+Text:"arrayValue":[[1,20,300,4000,50000,600000,7000000],
+Text:"arrayOfObjetsValue":[[{"valor":1,"nome":"um"},{"valor":2,"nome":"dois"},{"valor":3,"nome":"tres"}]
+Text:}
+End text block
+Get text block lvcJson
+
+Do lvoReader.$parse(lvcJson,lvoValue,kFalse) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[lvoReader.$geterrormessage()]}
+Else
+	Do lvLstResult.$define()
+	Do lvoValue.$valuetolist() Returns lvLstResult
+End If
+
+Breakpoint

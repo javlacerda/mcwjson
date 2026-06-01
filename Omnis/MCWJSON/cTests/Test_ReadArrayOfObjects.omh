@@ -1,0 +1,11 @@
+Calculate lvcJson as '[{"valor":1,"nome":"um"},{"valor":2,"nome":"dois"},{"valor":3,"nome":"tres"}]'
+
+Do lvoReader.$parse(lvcJson,lvoValue,kFalse) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[lvoReader.$geterrormessage()]}
+Else
+	Do lvLstResult.$define()
+	Do lvoValue.$valuetolist() Returns lvLstResult
+End If
+
+Breakpoint

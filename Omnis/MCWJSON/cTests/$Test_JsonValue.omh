@@ -1,0 +1,55 @@
+Do lvoValue.$get("integerShort").$set(lvnIntegerShort)
+Do lvoValue.$get("integerShort").$contents Returns lvnIntegerShortRet
+If lvnIntegerShort=lvnIntegerShortRet
+Else
+	Do $ctask.$showmessage("integerShort dif")
+	Breakpoint
+End If
+
+Do lvoValue.$get("integer32").$set(lvnInteger32)
+Do lvoValue.$get("integer32").$contents Returns lvnInteger32Ret
+If lvnInteger32=lvnInteger32Ret
+Else
+	Do $ctask.$showmessage("integer32 dif")
+	Breakpoint
+End If
+
+Do lvoValue.$get("integer64").$set(lvnInteger64)
+Do lvoValue.$get("integer64").$contents Returns lvnInteger64Ret
+If lvnInteger64=lvnInteger64Ret
+Else
+	Do $ctask.$showmessage("integer64 dif")
+	Breakpoint
+End If
+
+Do lvoValue.$get("number0dp").$set(lvnNumber0dp)
+Do lvoValue.$get("number0dp").$contents Returns lvnNumber0dpRet
+If lvnNumber0dp=lvnNumber0dpRet
+Else
+	Do $ctask.$showmessage("number0dp dif")
+	Breakpoint
+End If
+
+Do lvoValue.$get("number2dp").$set(lvnNumber2dp)
+Do lvoValue.$get("number2dp").$contents Returns lvnNumber2dpRet
+If lvnNumber2dp=lvnNumber2dpRet
+Else
+	Do $ctask.$showmessage("number2dp dif")
+	Breakpoint
+End If
+
+Do lvoValue.$get("number4dp").$set(lvnNumber4dp)
+Do lvoValue.$get("number4dp").$contents Returns lvnNumber4dpRet
+If lvnNumber4dp=lvnNumber4dpRet
+Else
+	Do $ctask.$showmessage("number4dp dif")
+	Breakpoint
+End If
+
+Do lvoWriter.$write(lvoValue) Returns lvcJson
+If isclear(lvcJson)
+	Do $ctask.$showmessage(lvoWriter.$geterrormessage(),"Error")
+End If
+
+# TODO: Add other types
+Breakpoint

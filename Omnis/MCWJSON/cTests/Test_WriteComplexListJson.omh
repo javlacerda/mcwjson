@@ -1,0 +1,15 @@
+Do code method _CreateValues (lvRowValores,lvRow,lvLst)
+
+Do lvLstFinal.$copydefinition(lvRowValores)
+Do lvLstFinal.$add().$assignrow(lvRowValores)
+Do lvLstFinal.$add().$assignrow(lvRowValores)
+Do lvLstFinal.$add().$assignrow(lvRowValores)
+
+Do lvoValue.$listtovalue(lvLstFinal)
+
+Do lvoWriter.$write(lvoValue) Returns lvcJson
+If isclear(lvcJson)
+	OK message Error (Icon) {[lvoWriter.$geterrormessage()]}
+End If
+
+Breakpoint

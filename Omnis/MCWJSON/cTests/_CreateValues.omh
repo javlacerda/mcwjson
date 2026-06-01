@@ -1,0 +1,56 @@
+Do pRefRowValores.$define()
+Do pRefRowValores.$cols.$add("inteiro",kInteger,kShortint)
+Do pRefRowValores.$cols.$add("inteiroLongo",kInteger,k32bitint)
+Do pRefRowValores.$cols.$add("inteiroLongo64",kInteger,k64bitint)
+Do pRefRowValores.$cols.$add("numeroPequeno0dp",kNumber,k0dpShortnum)
+Do pRefRowValores.$cols.$add("numeroPequeno2dp",kNumber,k2dpShortnum)
+Do pRefRowValores.$cols.$add("numero0dp",kNumber,k0dp)
+Do pRefRowValores.$cols.$add("numero1dp",kNumber,k1dp)
+Do pRefRowValores.$cols.$add("numero2dp",kNumber,k2dp)
+Do pRefRowValores.$cols.$add("numero3dp",kNumber,k3dp)
+Do pRefRowValores.$cols.$add("numero4dp",kNumber,k4dp)
+Do pRefRowValores.$cols.$add("numero5dp",kNumber,k5dp)
+Do pRefRowValores.$cols.$add("numero6dp",kNumber,k6dp)
+Do pRefRowValores.$cols.$add("numero8dp",kNumber,k8dp)
+Do pRefRowValores.$cols.$add("numero10dp",kNumber,k10dp)
+Do pRefRowValores.$cols.$add("float",kNumber,kFloatdp)
+Do pRefRowValores.$cols.$add("boleano",kBoolean)
+Do pRefRowValores.$cols.$add("texto",kCharacter)
+Do pRefRowValores.$cols.$add("data",kDate,kDate1980)
+Do pRefRowValores.$cols.$add("dataHora",kDate,kDatetime)
+Do pRefRowValores.$cols.$add("hora",kDate,kTime)
+Do pRefRowValores.$cols.$add("textoNulo",kCharacter,kSimplechar)
+
+Calculate pRefRowValores.inteiro as 100
+Calculate pRefRowValores.inteiroLongo as 1234567890
+Calculate pRefRowValores.inteiroLongo64 as 1234567890
+Calculate pRefRowValores.numeroPequeno0dp as 123
+Calculate pRefRowValores.numeroPequeno2dp as 123.12
+Calculate pRefRowValores.numero0dp as 12345
+Calculate pRefRowValores.numero1dp as 12345.1
+Calculate pRefRowValores.numero2dp as 12345.12
+Calculate pRefRowValores.numero3dp as 12345.123
+Calculate pRefRowValores.numero4dp as 12345.1234
+Calculate pRefRowValores.numero5dp as 12345.12345
+Calculate pRefRowValores.numero6dp as 12345.123456
+Calculate pRefRowValores.numero8dp as 12345.12345678
+Calculate pRefRowValores.numero10dp as 12345.1234567891
+Calculate pRefRowValores.float as 1234.4321
+Calculate pRefRowValores.boleano as kTrue
+Calculate pRefRowValores.texto as "Campo de texto"
+Calculate pRefRowValores.data as dat("31/12/2019","D/M/y")
+Calculate pRefRowValores.hora as tim((10*60*60)+(11*60)+12)
+Calculate pRefRowValores.dataHora as pRefRowValores.data+pRefRowValores.hora
+Calculate pRefRowValores.textoNulo as #NULL
+
+Do pRefRow.$define()
+Do pRefRow.$cols.$add("codigo",kInteger,k32bitint)
+Do pRefRow.$cols.$add("descricao",kCharacter,kSimplechar,1000)
+Do pRefRow.$cols.$add("observacoes",kCharacter,kSimplechar)
+Do pRefRow.$assigncols(123,"Descrição AAA","Observações 1234567890 abcdefgh")
+
+Do pRefList.$copydefinition(pRefRow)
+Do pRefList.$add(10,"Descrição 10","Primeiras observações")
+Do pRefList.$add(20,"Descrição 20",#NULL)
+Do pRefList.$add(30,"Descrição 30","Mais observações")
+Quit method

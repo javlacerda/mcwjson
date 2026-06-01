@@ -1,0 +1,28 @@
+Do $root.$components.$findname("MCWJson") Returns lvItemRef
+If isnull(lvItemRef)
+	OK message Error (Icon) {MCWJson does not exist.}
+	Quit method
+Else
+	OK message Info (Icon) {MCWJson exists. Version [lvItemRef.$version]}
+End If
+
+Do $extobjects.MCWJson.$objects.$makelist($ref.$name) Returns lvLstObjs
+If lvLstObjs.$linecount<>3
+	OK message Error (Icon) {Wrong quantity of objects.//Actual quantity: [lvLstObjs.$linecount]//Expected quantity: 3}
+	Quit method
+End If
+
+Do lvLstObjs.$search($ref.C1="Value",kTrue,kFalse,kFalse,kFalse)
+If lvLstObjs.$line=0
+	OK message Error (Icon) {Value object does not exist.}
+End If
+
+Do lvLstObjs.$search($ref.C1="Reader",kTrue,kFalse,kFalse,kFalse)
+If lvLstObjs.$line=0
+	OK message Error (Icon) {Reader object does not exist.}
+End If
+
+Do lvLstObjs.$search($ref.C1="StyledWriter",kTrue,kFalse,kFalse,kFalse)
+If lvLstObjs.$line=0
+	OK message Error (Icon) {StyledWriter object does not exist.}
+End If

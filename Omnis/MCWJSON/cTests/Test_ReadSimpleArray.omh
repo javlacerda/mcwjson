@@ -1,0 +1,11 @@
+Calculate lvcJson as "[1,20,300,4000,50000,600000,7000000]"
+
+Do lvoReader.$parse(lvcJson,lvoValue,kFalse) Returns lvbOk
+If not(lvbOk)
+	OK message Error (Icon) {[lvoReader.$geterrormessage()]}
+Else
+	Do lvLstResult.$define()
+	Do lvoValue.$valuetolist() Returns lvLstResult
+End If
+
+Breakpoint

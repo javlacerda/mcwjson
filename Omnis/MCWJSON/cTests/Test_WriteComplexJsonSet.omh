@@ -1,0 +1,32 @@
+Do code method _CreateValues (lvRowValores,lvRow,lvLst)
+
+Do lvoValue.$get("inteiro").$set(lvRowValores.inteiro)
+Do lvoValue.$get("inteiroLongo").$set(lvRowValores.inteiroLongo)
+Do lvoValue.$get("inteiroLongo64").$set(lvRowValores.inteiroLongo64)
+Do lvoValue.$get("numeroPequeno0dp").$set(lvRowValores.numeroPequeno0dp)
+Do lvoValue.$get("numeroPequeno2dp").$set(lvRowValores.numeroPequeno2dp)
+Do lvoValue.$get("numero0dp").$set(lvRowValores.numero0dp)
+Do lvoValue.$get("numero1dp").$set(lvRowValores.numero1dp)
+Do lvoValue.$get("numero2dp").$set(lvRowValores.numero2dp)
+Do lvoValue.$get("numero3dp").$set(lvRowValores.numero3dp)
+Do lvoValue.$get("numero4dp").$set(lvRowValores.numero4dp)
+Do lvoValue.$get("numero5dp").$set(lvRowValores.numero5dp)
+Do lvoValue.$get("numero6dp").$set(lvRowValores.numero6dp)
+Do lvoValue.$get("numero8dp").$set(lvRowValores.numero8dp)
+Do lvoValue.$get("numero10dp").$set(lvRowValores.numero10dp)
+Do lvoValue.$get("float").$set(lvRowValores.float)
+Do lvoValue.$get("boleano").$set(lvRowValores.boleano)
+Do lvoValue.$get("texto").$set(lvRowValores.texto)
+Do lvoValue.$get("textoNulo").$set(lvRowValores.textoNulo)
+Do lvoValue.$get("data").$set(lvRowValores.data)
+Do lvoValue.$get("hora").$set(lvRowValores.hora)
+Do lvoValue.$get("dataHora").$set(lvRowValores.dataHora)
+Do lvoValue.$get("row").$rowtovalue(lvRow)
+Do lvoValue.$get("list").$listtovalue(lvLst)
+
+Do lvoWriter.$write(lvoValue) Returns lvcJson
+If isclear(lvcJson)
+	OK message Error (Icon) {[lvoWriter.$geterrormessage()]}
+End If
+
+Breakpoint
