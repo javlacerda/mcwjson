@@ -55,6 +55,7 @@ void getEXTFldValFromBool(EXTfldval &fVal, bool);
 int getIntFromEXTFldVal(EXTfldval &fVal);
 int64_t getInt64FromEXTFldVal(EXTfldval &fVal);
 void getEXTFldValFromInt(EXTfldval &fVal, int);
+void getEXTFldValFromInt64(EXTfldval &fVal, int64_t);
 double getDoubleFromEXTFldVal(EXTfldval &fVal);
 void getEXTFldValFromDouble(EXTfldval &fVal, double);
 void getEXTfldvalFromISO8601DateString(EXTfldval &, std::string);

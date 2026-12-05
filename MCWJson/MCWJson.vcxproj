@@ -11,18 +11,12 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <None Include="json_internalarray.inl" />
-    <None Include="json_internalmap.inl" />
-    <None Include="json_valueiterator.inl" />
     <None Include="MCWJson.def" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="JsonReader.cpp" />
     <ClCompile Include="JsonValue.cpp" />
     <ClCompile Include="JsonWriter.cpp" />
-    <ClCompile Include="json_reader.cpp" />
-    <ClCompile Include="json_value.cpp" />
-    <ClCompile Include="json_writer.cpp" />
     <ClCompile Include="MCWJson.cpp" />
     <ClCompile Include="NVObjBase.cpp" />
     <ClCompile Include="OmnisTools.cpp" />
@@ -32,21 +26,12 @@
     <ResourceCompile Include="WinVersion.rc" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="autolink.h" />
-    <ClInclude Include="config.h" />
-    <ClInclude Include="features.h" />
-    <ClInclude Include="forwards.h" />
-    <ClInclude Include="json.h" />
     <ClInclude Include="JsonReader.h" />
     <ClInclude Include="JsonValue.h" />
     <ClInclude Include="JsonWriter.h" />
-    <ClInclude Include="json_batchallocator.h" />
     <ClInclude Include="MCWJson.h" />
     <ClInclude Include="NVObjBase.h" />
     <ClInclude Include="OmnisTools.h" />
-    <ClInclude Include="reader.h" />
-    <ClInclude Include="value.h" />
-    <ClInclude Include="writer.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{6F899CCA-F6C3-4516-B0E3-8F83049BA885}</ProjectGuid>

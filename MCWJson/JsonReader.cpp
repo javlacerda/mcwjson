@@ -3,6 +3,8 @@
 
 #include <dmconst.he>
 
+#include <memory>
+
 const qshort cMethodParse = 2200;
 const qshort cMethodGetErrorMessage = 2201;
 
@@ -69,7 +71,6 @@ void JsonReader::copy(objCopyInfo *copyInfo, JsonReader *srcObj, JsonReader *des
 void JsonReader::setObject(qobjinst pObjInst, const JsonReader *srcObj)
 {
    mObjInst = pObjInst;
-   jsonReader = srcObj->jsonReader;
    errorMessage = srcObj->errorMessage;
 };
 
@@ -95,10 +96,20 @@ qlong JsonReader::methodCall(tThreadData* pThreadData)
    errorMessage = "";
    bool retCode = false;
 
-   switch (funcId) {
-      case cMethodParse:
-         retCode = methodParse(pThreadData);
-         break;
+   try {
+      switch (funcId) {
+         case cMethodParse:
+            retCode = methodParse(pThreadData);
+            break;
+      }
+   }
+   catch (const std::exception &e) { // jsoncpp reports some errors (e.g. too many nested levels) as exceptions, which must not reach Omnis
+      retCode = false;
+      errorMessage = e.what();
+   }
+   catch (...) {
+      retCode = false;
+      errorMessage = "Unexpected error.";
    }
 
    EXTfldval valRetCode;
@@ -138,7 +149,13 @@ bool JsonReader::methodParse(tThreadData* pThreadData)
    std::string document = getStringFromEXTFldVal(fValDocument);
    Json::Value root;
 
-   bool success = jsonReader.parse(document, root, collectComments);
+   Json::CharReaderBuilder builder;
+   builder["collectComments"] = collectComments;
+   builder["allowTrailingCommas"] = false; // jsoncpp 0.5, used before, did not accept [1,2,]
+   std::unique_ptr<Json::CharReader> reader(builder.newCharReader());
+
+   std::string errors;
+   bool success = reader->parse(document.data(), document.data() + document.size(), &root, &errors);
    if (success) {
       if (!root.isArray() && !root.isObject()) {
          errorMessage = "Invalid JSON. Not an array or object.";
@@ -157,7 +174,7 @@ bool JsonReader::methodParse(tThreadData* pThreadData)
       ECOsetParameterChanged(pThreadData->mEci, 2);
    }
    else {
-      errorMessage = jsonReader.getFormatedErrorMessages();
+      errorMessage = errors;
    }
    return success;
 }

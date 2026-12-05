@@ -1,7 +1,7 @@
 #ifndef _JSON_WRITER_H
 #define _JSON_WRITER_H
 
-#include "writer.h"
+#include <json/json.h>
 
 #include <extcomp.he>
 #include "NVObjBase.h"
@@ -23,7 +23,6 @@ public:
    qlong methodCall(tThreadData *pThreadData);
 
 private:
-   Json::FastWriter jsonWriter;
    std::string errorMessage;
 
    void methodWrite(tThreadData *pThreadData);

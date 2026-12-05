@@ -9,7 +9,7 @@
 #include "JsonWriter.h"
 
 const qshort VERSION_MAJOR = 1;
-const qshort VERSION_MINOR = 94;
+const qshort VERSION_MINOR = 96;
 
 /*
 ** Objects

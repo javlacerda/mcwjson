@@ -98,18 +98,88 @@ ECOproperty cJsonValuePropertyTable[] =
 };
 
 /*
+** Returns true if an integral Json::Value fits in an Omnis 32 bit Integer
+*/
+static bool fitsInOmnisInt(const Json::Value &val)
+{
+   if (val.type() == Json::intValue)
+      return val.isInt();
+   if (val.type() == Json::uintValue)
+      return val.asUInt64() <= static_cast<Json::UInt64>(Json::Value::maxInt);
+   return true;
+}
+
+/*
+** Set an EXTfldval from an integral Json::Value, using an Omnis 64 bit Integer when the value does not fit in 32 bits.
+** Unsigned values above the Int64 range can only be represented as a Number.
+*/
+static void getEXTFldValFromIntegral(EXTfldval &fVal, const Json::Value &val)
+{
+   if (fitsInOmnisInt(val))
+      getEXTFldValFromInt(fVal, val.asInt());
+   else if (val.type() == Json::intValue || val.asUInt64() <= static_cast<Json::UInt64>(Json::Value::maxInt64))
+      getEXTFldValFromInt64(fVal, val.asInt64());
+   else
+      getEXTFldValFromDouble(fVal, val.asDouble());
+}
+
+/*
+** Get a Json::Value from an Omnis Integer (32 or 64 bit)
+*/
+static Json::Value getJsonIntFromEXTFldVal(EXTfldval &fVal)
+{
+   return Json::Value(static_cast<Json::Int64>(getInt64FromEXTFldVal(fVal)));
+}
+
+/*
+** The functions below keep the behaviour MCWJson had with the embedded jsoncpp 0.5, where some checks differ from jsoncpp 1.9:
+** - a null value counts as an empty array and as an empty object (needed to build documents with $get on an empty value);
+** - $isDouble is true only for real numbers and $isIntegral/$isNumeric also include booleans;
+** - jsoncpp 0.5 read 2147483648 to 4294967295 as unsigned (uintValue), jsoncpp 1.9 reads them as intValue.
+*/
+static bool isArrayOrNull(const Json::Value &val)
+{
+   return val.isNull() || val.isArray();
+}
+
+static bool isObjectOrNull(const Json::Value &val)
+{
+   return val.isNull() || val.isObject();
+}
+
+static bool isIntegralType(const Json::Value &val)
+{
+   return val.type() == Json::intValue || val.type() == Json::uintValue;
+}
+
+static bool isIntValue(const Json::Value &val)
+{
+   return isIntegralType(val) && fitsInOmnisInt(val);
+}
+
+static bool isUIntValue(const Json::Value &val)
+{
+   return isIntegralType(val) && !fitsInOmnisInt(val) && val.isUInt();
+}
+
+static Json::ValueType getValueType(const Json::Value &val)
+{
+   return isUIntValue(val) ? Json::uintValue : val.type();
+}
+
+/*
 **
 */
-JsonValue::JsonValue(qobjinst objinst, tThreadData *pThreadData) : NVObjBase(objinst), document(new Json::Value())
+JsonValue::JsonValue(qobjinst objinst, tThreadData *pThreadData) : NVObjBase(objinst), document(new Json::Value()), error(false)
 {
-   jsonValue = &(*document);
+   jsonValue = document.get();
    methodInitialize(pThreadData);
 }
 
 /*
 **
 */
-JsonValue::JsonValue(qobjinst objinst, const JsonValue *srcObj, tThreadData *pThreadData) : NVObjBase(objinst)
+JsonValue::JsonValue(qobjinst objinst, const JsonValue *srcObj, tThreadData *pThreadData) : NVObjBase(objinst), jsonValue(nullptr), error(false)
 {
    setObject(objinst, srcObj);
    methodInitialize(pThreadData);
@@ -150,8 +220,9 @@ void JsonValue::copy(objCopyInfo *copyInfo, JsonValue *srcObj, JsonValue *destOb
 void JsonValue::setObject(qobjinst pObjInst, const JsonValue *srcObj)
 {
    mObjInst = pObjInst;
-   jsonValue = srcObj->jsonValue;
    document = srcObj->document;
+   path = srcObj->path;
+   resolvePath(false);
 };
 
 /*
@@ -192,25 +263,67 @@ qlong JsonValue::canAssignProperty(qlong propID)
 */
 Json::Value &JsonValue::getJsonValue()
 {
+   resolvePath(false);
    return *jsonValue;
 }
 
 /*
-** Set the internal Json::Value
+** Set the internal Json::Value to the root of a document
 */
 void JsonValue::setJsonValue(boost::shared_ptr<Json::Value> v)
 {
    document = v;
-   jsonValue = &(*document);
+   path.clear();
+   jsonValue = document.get();
 }
 
 /*
-**
+** Set the internal Json::Value to a position inside a document
 */
-void JsonValue::setJsonValue(boost::shared_ptr<Json::Value> v, Json::Value* pos)
+void JsonValue::setJsonValue(boost::shared_ptr<Json::Value> v, const JsonPath &newPath)
 {
    document = v;
-   jsonValue = pos;
+   path = newPath;
+   resolvePath(false);
+}
+
+/*
+** Point jsonValue at the current position by walking path from the root of the document.
+** The position is never kept as a pointer between calls, since any change to the document (by this object or another
+** one sharing it) can free the memory it points to.
+** With create, missing members/elements are created (as $get does), as long as each parent is null or of the right type.
+** Returns false, with jsonValue pointing to a detached null value, if the position no longer exists.
+*/
+bool JsonValue::resolvePath(bool create)
+{
+   Json::Value *current = document.get();
+
+   for (const JsonPathStep &step : path) {
+      bool exists;
+      bool rightType;
+      if (step.isIndex) {
+         exists = current->isArray() && step.index < current->size();
+         rightType = current->isNull() || current->isArray();
+      }
+      else {
+         exists = current->isObject() && current->isMember(step.key);
+         rightType = current->isNull() || current->isObject();
+      }
+
+      if (!exists && !(create && rightType)) {
+         detached = Json::Value();
+         jsonValue = &detached;
+         return false;
+      }
+
+      if (step.isIndex)
+         current = &(*current)[step.index];
+      else
+         current = &(*current)[step.key];
+   }
+
+   jsonValue = current;
+   return true;
 }
 
 /*
@@ -231,98 +344,117 @@ qlong JsonValue::methodCall(tThreadData* pThreadData)
    error = false;
    errorMessage = "";
 
-   switch (funcId) {
-      case cMethodConstruct:
-         methodConstruct(pThreadData);
-         break;
-      case cMethodInitialize:
-         methodInitialize(pThreadData);
-         break;
-      case cMethodIsNull:
-         methodIsNull(pThreadData);
-         break;
-      case cMethodIsBool:
-         methodIsBool(pThreadData);
-         break;
-      case cMethodIsInt:
-         methodIsInt(pThreadData);
-         break;
-      case cMethodIsUInt:
-         methodIsUInt(pThreadData);
-         break;
-      case cMethodIsIntegral:
-         methodIsIntegral(pThreadData);
-         break;
-      case cMethodIsDouble:
-         methodIsDouble(pThreadData);
-         break;
-      case cMethodIsNumeric:
-         methodIsNumeric(pThreadData);
-         break;
-      case cMethodIsString:
-         methodIsString(pThreadData);
-         break;
-      case cMethodIsArray:
-         methodIsArray(pThreadData);
-         break;
-      case cMethodIsObject:
-         methodIsObject(pThreadData);
-         break;
-      case cMethodGet:
-         methodGet(pThreadData);
-         break;
-      case cMethodSize:
-         methodSize(pThreadData);
-         break;
-      case cMethodEmpty:
-         methodEmpty(pThreadData);
-         break;
-      case cMethodClear:
-         methodClear(pThreadData);
-         break;
-      case cMethodIsValidIndex:
-         methodIsValidIndex(pThreadData);
-         break;
-      case cMethodIsMember:
-         methodIsMember(pThreadData);
-         break;
-      case cMethodGetMemberNames:
-         methodGetMemberNames(pThreadData);
-         break;
-      case cMethodCopy:
-         methodCopy(pThreadData);
-         break;
-      case cMethodRoot:
-         methodRoot(pThreadData);
-         break;
-      case cMethodSet:
-         methodSet(pThreadData);
-         break;
-      case cMethodValueToList:
-         methodValueToList(pThreadData);
-         break;
-      case cMethodListToValue:
-         methodListToValue(pThreadData);
-         break;
-      case cMethodDelete:
-         methodDelete(pThreadData);
-         break;
-      case cMethodRowToValue:
-         methodRowToValue(pThreadData);
-         break;
-      case cMethodArrayToValue:
-         methodArrayToValue(pThreadData);
-         break;
-      case cMethodIsDate:
-         methodIsDate(pThreadData);
-         break;
-      case cMethodIsDateTime:
-         methodIsDateTime(pThreadData);
-         break;
-      case cMethodIsTime:
-         methodIsTime(pThreadData);
-         break;
+   try {
+      // Methods that change the value may (re)create the current position, as $get does
+      bool changesValue = funcId == cMethodConstruct || funcId == cMethodInitialize || funcId == cMethodSet || funcId == cMethodClear
+                          || funcId == cMethodListToValue || funcId == cMethodArrayToValue || funcId == cMethodRowToValue;
+      if (!resolvePath(changesValue)) {
+         error = true;
+         errorMessage = "The value no longer exists in the document.";
+      }
+
+      switch (funcId) {
+         case cMethodConstruct:
+            methodConstruct(pThreadData);
+            break;
+         case cMethodInitialize:
+            methodInitialize(pThreadData);
+            break;
+         case cMethodIsNull:
+            methodIsNull(pThreadData);
+            break;
+         case cMethodIsBool:
+            methodIsBool(pThreadData);
+            break;
+         case cMethodIsInt:
+            methodIsInt(pThreadData);
+            break;
+         case cMethodIsUInt:
+            methodIsUInt(pThreadData);
+            break;
+         case cMethodIsIntegral:
+            methodIsIntegral(pThreadData);
+            break;
+         case cMethodIsDouble:
+            methodIsDouble(pThreadData);
+            break;
+         case cMethodIsNumeric:
+            methodIsNumeric(pThreadData);
+            break;
+         case cMethodIsString:
+            methodIsString(pThreadData);
+            break;
+         case cMethodIsArray:
+            methodIsArray(pThreadData);
+            break;
+         case cMethodIsObject:
+            methodIsObject(pThreadData);
+            break;
+         case cMethodGet:
+            methodGet(pThreadData);
+            break;
+         case cMethodSize:
+            methodSize(pThreadData);
+            break;
+         case cMethodEmpty:
+            methodEmpty(pThreadData);
+            break;
+         case cMethodClear:
+            methodClear(pThreadData);
+            break;
+         case cMethodIsValidIndex:
+            methodIsValidIndex(pThreadData);
+            break;
+         case cMethodIsMember:
+            methodIsMember(pThreadData);
+            break;
+         case cMethodGetMemberNames:
+            methodGetMemberNames(pThreadData);
+            break;
+         case cMethodCopy:
+            methodCopy(pThreadData);
+            break;
+         case cMethodRoot:
+            methodRoot(pThreadData);
+            break;
+         case cMethodSet:
+            methodSet(pThreadData);
+            break;
+         case cMethodValueToList:
+            methodValueToList(pThreadData);
+            break;
+         case cMethodListToValue:
+            methodListToValue(pThreadData);
+            break;
+         case cMethodDelete:
+            methodDelete(pThreadData);
+            break;
+         case cMethodRowToValue:
+            methodRowToValue(pThreadData);
+            break;
+         case cMethodArrayToValue:
+            methodArrayToValue(pThreadData);
+            break;
+         case cMethodIsDate:
+            methodIsDate(pThreadData);
+            break;
+         case cMethodIsDateTime:
+            methodIsDateTime(pThreadData);
+            break;
+         case cMethodIsTime:
+            methodIsTime(pThreadData);
+            break;
+      }
    }
+   catch (const std::exception &e) { // jsoncpp reports errors (e.g. resize on an object) as exceptions, which must not reach Omnis
+      error = true;
+      errorMessage = e.what();
+   }
+   catch (...) {
+      error = true;
+      errorMessage = "Unexpected error.";
+   }
+
    return 0L;
 }
 
@@ -334,16 +466,28 @@ qlong JsonValue::getProperty(tThreadData *pThreadData)
    EXTfldval fValReturn;
    qlong propID = ECOgetId(pThreadData->mEci);
 
-   switch (propID) {
-      case cPropertyValueType:
-         propertyValueType(fValReturn); // Put property into return value
-         break;
-      case cPropertyValueTypeDesc:
-         propertyValueTypeDesc(fValReturn); // Put property into return value
-         break;
-      case cPropertyContents:
-         getPropertyContents(fValReturn, pThreadData); // Put property into return value
-         break;
+   resolvePath(false);
+
+   try {
+      switch (propID) {
+         case cPropertyValueType:
+            propertyValueType(fValReturn); // Put property into return value
+            break;
+         case cPropertyValueTypeDesc:
+            propertyValueTypeDesc(fValReturn); // Put property into return value
+            break;
+         case cPropertyContents:
+            getPropertyContents(fValReturn, pThreadData); // Put property into return value
+            break;
+      }
+   }
+   catch (const std::exception &e) {
+      error = true;
+      errorMessage = e.what();
+   }
+   catch (...) {
+      error = true;
+      errorMessage = "Unexpected error.";
    }
 
    ECOaddParam(pThreadData->mEci, &fValReturn); // Return to caller
@@ -378,7 +522,7 @@ qlong JsonValue::setProperty(tThreadData *pThreadData)
 */
 void JsonValue::propertyValueType(EXTfldval &retVal)
 {
-   switch (jsonValue->type()) {
+   switch (getValueType(*jsonValue)) {
       case Json::nullValue:
          retVal.setConstant(kConstValueTypeStart, kConstValueTypeEnd, 0);
          break;
@@ -427,7 +571,7 @@ void JsonValue::propertyValueType(EXTfldval &retVal)
 */
 void JsonValue::propertyValueTypeDesc(EXTfldval &retVal)
 {
-   switch (jsonValue->type()) {
+   switch (getValueType(*jsonValue)) {
       case Json::nullValue:
          getEXTFldValFromString(retVal, "kJSONNullValueType");
          break;
@@ -481,10 +625,8 @@ void JsonValue::getPropertyContents(EXTfldval &retVal, tThreadData* pThreadData)
          retVal.setNull(fftCharacter, dpFcharacter);
          break;
       case Json::intValue:
-         getEXTFldValFromInt(retVal, jsonValue->asInt());
-         break;
       case Json::uintValue:
-         getEXTFldValFromInt(retVal, jsonValue->asUInt());
+         getEXTFldValFromIntegral(retVal, *jsonValue);
          break;
       case Json::realValue:
          getEXTFldValFromDouble(retVal, jsonValue->asDouble());
@@ -517,8 +659,10 @@ void JsonValue::getPropertyContents(EXTfldval &retVal, tThreadData* pThreadData)
 */
 void JsonValue::getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, UInt indexValue)
 {
-   Json::Value* posPointer = &((*jsonValue)[indexValue]);
-   getEXTfldvalForValue(pThreadData, retVal, posPointer);
+   JsonPathStep step;
+   step.isIndex = true;
+   step.index = indexValue;
+   getEXTfldvalForValue(pThreadData, retVal, step);
 }
 
 /*
@@ -526,23 +670,34 @@ void JsonValue::getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal
 */
 void JsonValue::getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, std::string keyValue)
 {
-   Json::Value* posPointer = &((*jsonValue)[keyValue]);
-   getEXTfldvalForValue(pThreadData, retVal, posPointer);
+   JsonPathStep step;
+   step.isIndex = false;
+   step.index = 0;
+   step.key = keyValue;
+   getEXTfldvalForValue(pThreadData, retVal, step);
 }
 
 /*
-**
+** Return a new JsonValue for a child of the current position. The child shares the document and keeps its own path.
+** Like jsoncpp's operator[], a missing child is created as null.
 */
-void JsonValue::getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, Json::Value *posPointer)
+void JsonValue::getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, const JsonPathStep &step)
 {
+   if (step.isIndex)
+      (*jsonValue)[step.index];
+   else
+      (*jsonValue)[step.key];
+
    JsonValue *newObj = createNVObj<JsonValue>(pThreadData);
-   if (posPointer != 0) {
-      newObj->setJsonValue(document, posPointer); // Set value and pointer to source
+   if (newObj == nullptr) {
+      error = true;
+      errorMessage = "Error creating JsonValue object.";
+      return;
    }
-   else {
-      boost::shared_ptr<Json::Value> nullObj(new Json::Value());
-      newObj->setJsonValue(nullObj);
-   }
+
+   JsonPath childPath = path;
+   childPath.push_back(step);
+   newObj->setJsonValue(document, childPath);
 
    retVal.setObjInst(newObj->getInstance(), qtrue);
 }
@@ -553,24 +708,13 @@ void JsonValue::getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal
 void JsonValue::setValueFromEXTfldval(tThreadData* pThreadData, EXTfldval &fVal)
 {
    ffttype valType;
-   qshort valSubType;
-   fVal.getType(valType, &valSubType);
+   fVal.getType(valType);
 
    if (valType == fftCharacter) {
       *jsonValue = getStringFromEXTFldVal(fVal);
    }
    else if (valType == fftInteger) {
-      if (valSubType == dpF64bitinteger) {
-         // TODO (Lacerda): As of jsoncpp 1.9.5, jsoncpp does not support 64 bit integers, so we will need to handle this differently if we want to support it.
-         // For now, just get the lower 32 bits and return that, but this is something that should be improved in the future.
-         // Maybe update to a new version of jsoncpp that supports 64 bit integers, or store 64 bit integers as strings in the JSON and handle them that way.
-         //*jsonValue = getInt64FromEXTFldVal(fVal);
-         *jsonValue = getIntFromEXTFldVal(fVal);
-      }
-      else {
-         *jsonValue = getIntFromEXTFldVal(fVal);
-      }
-      ECOaddTraceLine(&str255(std::string("setValueFromEXTfldval: fftInteger / " + std::to_string(valSubType)).c_str()));
+      *jsonValue = getJsonIntFromEXTFldVal(fVal);
    }
    else if (valType == fftNumber) {
       // TODO (Lacerda): Handle subtypes for numbers if needed, but for now just get as double since jsoncpp uses double for all real numbers
@@ -585,7 +729,7 @@ void JsonValue::setValueFromEXTfldval(tThreadData* pThreadData, EXTfldval &fVal)
    else if (valType == fftObject) {
       JsonValue *assignObj = getObjForEXTfldval<JsonValue>(pThreadData, fVal);
       if (assignObj) {
-         *jsonValue = *(assignObj->jsonValue);
+         *jsonValue = assignObj->getJsonValue();
       }
    }
    // TODO (Lacerda): Add else for other types ro generates an error for unsupported types
@@ -640,35 +784,35 @@ void JsonValue::methodIsBool(tThreadData *pThreadData)
 void JsonValue::methodIsInt(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isInt());
+   getEXTFldValFromBool(fValReturn, isIntValue(*jsonValue));
    ECOaddParam(pThreadData->mEci, &fValReturn);
 }
 
 void JsonValue::methodIsUInt(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isUInt());
+   getEXTFldValFromBool(fValReturn, isUIntValue(*jsonValue));
    ECOaddParam(pThreadData->mEci, &fValReturn);
 }
 
 void JsonValue::methodIsIntegral(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isIntegral());
+   getEXTFldValFromBool(fValReturn, isIntegralType(*jsonValue) || jsonValue->isBool());
    ECOaddParam(pThreadData->mEci, &fValReturn);
 }
 
 void JsonValue::methodIsDouble(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isDouble());
+   getEXTFldValFromBool(fValReturn, jsonValue->type() == Json::realValue);
    ECOaddParam(pThreadData->mEci, &fValReturn);
 }
 
 void JsonValue::methodIsNumeric(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isNumeric());
+   getEXTFldValFromBool(fValReturn, isIntegralType(*jsonValue) || jsonValue->isBool() || jsonValue->type() == Json::realValue);
    ECOaddParam(pThreadData->mEci, &fValReturn); // Return to caller
 }
 
@@ -703,14 +847,14 @@ void JsonValue::methodIsTime(tThreadData *pThreadData)
 void JsonValue::methodIsArray(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isArray());
+   getEXTFldValFromBool(fValReturn, isArrayOrNull(*jsonValue));
    ECOaddParam(pThreadData->mEci, &fValReturn);
 }
 
 void JsonValue::methodIsObject(tThreadData *pThreadData)
 {
    EXTfldval fValReturn;
-   getEXTFldValFromBool(fValReturn, jsonValue->isObject());
+   getEXTFldValFromBool(fValReturn, isObjectOrNull(*jsonValue));
    ECOaddParam(pThreadData->mEci, &fValReturn);
 }
 
@@ -737,13 +881,13 @@ void JsonValue::methodGet(tThreadData *pThreadData)
    keyVal.getType(valType);
 
    if (valType == fftInteger) {
-      if (jsonValue->isArray()) {
+      if (isArrayOrNull(*jsonValue)) {
          indexValue = static_cast<UInt>(keyVal.getLong());
          getEXTfldvalForValue(pThreadData, retVal, indexValue);
       }
    }
    else if (valType == fftCharacter) {
-      if (jsonValue->isObject()) {
+      if (isObjectOrNull(*jsonValue)) {
          keyValue = getStringFromEXTFldVal(keyVal);
          getEXTfldvalForValue(pThreadData, retVal, keyValue);
       }
@@ -864,7 +1008,7 @@ void JsonValue::methodGetMemberNames(tThreadData *pThreadData)
    retList->addCol(fftCharacter, dpFcharacter, 10000000, &colName);
 
    // Ensure that the Json::Value is an Object (since those are the only one's with member names)
-   if (!(jsonValue->isObject())) {
+   if (!(isObjectOrNull(*jsonValue))) {
       fValReturn.setList(retList, qtrue, qfalse);
       ECOaddParam(pThreadData->mEci, &fValReturn);
       return;
@@ -917,12 +1061,22 @@ void JsonValue::methodDelete(tThreadData *pThreadData)
       return;
    }
 
-   if (!jsonValue->isObject())
+   if (!isObjectOrNull(*jsonValue))
       return;
 
-   Json::Value old = jsonValue->removeMember(getStringFromEXTFldVal(fVal));
-   if (!old.isNull()) {
-      getEXTfldvalForValue(pThreadData, retVal, new Json::Value(old));
+   Json::Value old;
+   if (jsonValue->removeMember(getStringFromEXTFldVal(fVal), &old) && !old.isNull()) {
+      // The removed value is no longer part of this document, so it becomes the root of a document of its own
+      JsonValue *newObj = createNVObj<JsonValue>(pThreadData);
+      if (newObj == nullptr) {
+         error = true;
+         errorMessage = "Error creating JsonValue object.";
+         return;
+      }
+      boost::shared_ptr<Json::Value> removed(new Json::Value());
+      removed->swap(old);
+      newObj->setJsonValue(removed);
+      retVal.setObjInst(newObj->getInstance(), qtrue);
    }
 
    ECOaddParam(pThreadData->mEci, &retVal);
@@ -933,7 +1087,7 @@ void JsonValue::methodDelete(tThreadData *pThreadData)
 */
 void JsonValue::methodValueToList(tThreadData *pThreadData)
 {
-   if (!(jsonValue->isObject() || jsonValue->isArray())) {
+   if (!(isObjectOrNull(*jsonValue) || isArrayOrNull(*jsonValue))) {
       error = true;
       errorMessage = "Value is not an object or an array.  Can only convert single objects or arrays of objects to a list.";
       return;
@@ -971,7 +1125,7 @@ void JsonValue::methodListToValue(tThreadData *pThreadData)
    jsonValue->resize(Json::UInt(inList.rowCnt()));
 
    // Loop all rows and all columns and create a Json::Value.  Each row is 1 line in an array and each column is part of an object.
-   for (qshort row = 1; row <= inList.rowCnt(); ++row) {
+   for (qlong row = 1; row <= inList.rowCnt(); ++row) {
       // Create new object for each row
       obj = Json::Value();
 
@@ -1016,7 +1170,7 @@ void JsonValue::methodArrayToValue(tThreadData *pThreadData)
    EXTfldval colVal;
    jsonValue->resize(Json::UInt(inList.rowCnt()));
 
-   for (qshort row = 1; row <= inList.rowCnt(); ++row) {
+   for (qlong row = 1; row <= inList.rowCnt(); ++row) {
       Json::Value obj = Json::Value();
 
       inList.getColValRef(row, 1, colVal, qfalse);
@@ -1027,7 +1181,7 @@ void JsonValue::methodArrayToValue(tThreadData *pThreadData)
             obj = getStringFromEXTFldVal(colVal);
          }
          else if (theType.valType == fftInteger) {
-            obj = getIntFromEXTFldVal(colVal);
+            obj = getJsonIntFromEXTFldVal(colVal);
          }
          else if (theType.valType == fftNumber) {
             obj = getDoubleFromEXTFldVal(colVal);
@@ -1097,7 +1251,8 @@ qshort JsonValue::addColForValue(EXTqlist *list, Json::Value *val, str255 &colNa
          break;
       case Json::intValue:
       case Json::uintValue:
-         colNum = list->addColEx(colPos, fftInteger, 0, 0, NULL, &colName, qtrue);
+         // 32 bit Integer column, unless the value only fits in 64 bits (keeps existing lists unchanged)
+         colNum = list->addColEx(colPos, fftInteger, fitsInOmnisInt(*val) ? 0 : dpF64bitinteger, 0, NULL, &colName, qtrue);
          break;
       case Json::realValue:
          colNum = list->addColEx(colPos, fftNumber, dpFloat, 0, NULL, &colName, qtrue);
@@ -1154,7 +1309,7 @@ void JsonValue::getValueFromEXTFldVal(tThreadData *pThreadData, EXTfldval &fVal,
          val[label] = getStringFromEXTFldVal(fVal);
       }
       else if (theType.valType == fftInteger) {
-         val[label] = getIntFromEXTFldVal(fVal);
+         val[label] = getJsonIntFromEXTFldVal(fVal);
       }
       else if (theType.valType == fftNumber) {
          val[label] = getDoubleFromEXTFldVal(fVal);
@@ -1180,10 +1335,8 @@ void JsonValue::getEXTFldValFromValue(tThreadData *pThreadData, EXTfldval &fVal,
          fVal.setNull(fftCharacter, dpFcharacter);
          break;
       case Json::intValue:
-         getEXTFldValFromInt(fVal, val->asInt());
-         break;
       case Json::uintValue:
-         getEXTFldValFromInt(fVal, val->asUInt());
+         getEXTFldValFromIntegral(fVal, *val);
          break;
       case Json::realValue:
          getEXTFldValFromDouble(fVal, val->asDouble());
@@ -1213,6 +1366,42 @@ void JsonValue::getEXTFldValFromValue(tThreadData *pThreadData, EXTfldval &fVal,
 }
 
 /*
+** Make sure column col of the list holds lists and get a reference to its cell in row.
+** The column type comes from the first row, so it may have been created for another type (e.g. Character for a null).
+*/
+static void prepareListColumn(EXTqlist *list, qlong row, qshort col, EXTfldval &colVal)
+{
+   ffttype colType;
+   qshort colSubType;
+   list->getColType(col, colType, colSubType);
+   if (colType != fftList) {
+      str255 name;
+      list->getCol(col, qfalse, name);
+      list->setCol(col, &name, fftList, 0, 0, qfalse);
+   }
+
+   list->getColValRef(row, col, colVal, qtrue);
+}
+
+/*
+** Return the list held in the cell (row, col), creating it if the cell does not hold one yet
+*/
+EXTqlist *JsonValue::getListForColumn(EXTqlist *list, qlong row, qshort col, EXTfldval &colVal)
+{
+   prepareListColumn(list, row, col, colVal);
+
+   if (getType(colVal).valType == fftList) {
+      EXTqlist *cellList = colVal.getList(qfalse);
+      if (cellList != nullptr)
+         return cellList;
+   }
+
+   EXTqlist *newList = new EXTqlist(listVlen);
+   colVal.setList(newList, qtrue);
+   return newList;
+}
+
+/*
 ** This is a recursive method that will write an object or array and all of its children to a list.
 **
 ** TODO:
@@ -1238,19 +1427,10 @@ bool JsonValue::writeValueToList(tThreadData *pThreadData, EXTqlist *list, Json:
       Json::Value::Members memberNames = val->getMemberNames();
 
       // Determine if we are adding to an existing (top-level) list or into a column
-      if (col == 0) {
+      if (col == 0)
          innerList = list;
-      }
-      else {
-         list->getColValRef(row, col, colVal, qtrue);
-         if (getType(colVal).valType == fftList) {
-            innerList = colVal.getList(qfalse);
-         }
-         else {
-            innerList = new EXTqlist(listVlen);
-            colVal.setList(innerList, qtrue);
-         }
-      }
+      else
+         innerList = getListForColumn(list, row, col, colVal);
 
       // Build set of column names in the list
       std::map<std::string, qshort> colMap;
@@ -1265,12 +1445,12 @@ bool JsonValue::writeValueToList(tThreadData *pThreadData, EXTqlist *list, Json:
       }
 
       // Loop all member names and create a column for each (if applicable)
-      qshort size = static_cast<qshort>(val->size());
+      Json::UInt size = val->size();
       if (size == 0) {
          innerList->addColEx(innerList->colCnt() + 1, fftCharacter, dpFcharacter, 10000000, NULL, nullptr, qtrue);
       }
       else {
-         for (qshort c = 1; c <= size; ++c) {
+         for (Json::UInt c = 1; c <= size; ++c) {
             // Check for existing column name and add if it's missing
             colMapIterator = colMap.find(memberNames[c - 1]);
             if (colMapIterator == colMap.end()) {
@@ -1287,36 +1467,40 @@ bool JsonValue::writeValueToList(tThreadData *pThreadData, EXTqlist *list, Json:
       // Add a row and write all the values
       qlong rowNum = innerList->insertRow();
       if (rowNum > 0) {
-         qshort size = static_cast<qshort>(val->size());
-         for (qshort c = 1; c <= size; ++c) { // Get Json::Value and write to column
+         Json::UInt size = val->size();
+         for (Json::UInt c = 1; c <= size; ++c) { // Get Json::Value and write to column
             innerVal = (*val)[memberNames[c - 1]];  // jsoncpp index is off of 0
             writeValueToList(pThreadData, innerList, val, &innerVal, rowNum, colMap[memberNames[c - 1]], memberNames[c - 1].c_str());
          }
       }
    }
    else if (val->isArray()) {
-      // Determine if we are adding to an existing (top-level) list or into a column
-      if (col == 0) {
-         innerList = list;
-      }
-      else {
-         list->getColValRef(row, col, colVal, qtrue);
-         innerList = colVal.getList(qfalse);
-      }
+      // Get first element without the non-const operator[], which would add a null element to an empty array
+      const Json::Value &constVal = *val;
+      if (constVal.size() > 0)
+         innerVal = constVal[Json::UInt(0)];
+      else
+         innerVal = Json::Value();
 
-      innerVal = (*val)[Json::UInt(0)];  // Get first element
-      if (innerVal.isObject()) { // Array of objects; this means a list in Omnis terms
+      if (isObjectOrNull(innerVal)) { // Array of objects; this means a list in Omnis terms
+         // Determine if we are adding to an existing (top-level) list or into a column
+         if (col == 0)
+            innerList = list;
+         else
+            innerList = getListForColumn(list, row, col, colVal);
+
          qlong arraySize = static_cast<qlong>(val->size());
-         for (qshort r = 1; r <= arraySize; ++r) {
-            innerVal = (*val)[r - 1];  // jsoncpp index is off of 0
+         for (qlong r = 1; r <= arraySize; ++r) {
+            innerVal = (*val)[Json::UInt(r - 1)];  // jsoncpp index is off of 0
             writeValueToList(pThreadData, innerList, val, &innerVal, r, 0);
          }
       }
       else { // Plain array
          if (col == 0) { // Stand-alone, just set the list up as the array
-            arrayList = innerList;
+            arrayList = list;
          }
          else { // Part of a column
+            prepareListColumn(list, row, col, colVal);
             arrayList = new EXTqlist(listVlen);
          }
 
@@ -1334,7 +1518,7 @@ bool JsonValue::writeValueToList(tThreadData *pThreadData, EXTqlist *list, Json:
          qlong arraySize = static_cast<qlong>(val->size());
          for (qlong r = 0; r < arraySize; ++r) {
             qlong rowNumber = arrayList->insertRow();
-            innerVal = (*val)[r]; // jsoncpp index is off of 0
+            innerVal = (*val)[Json::UInt(r)]; // jsoncpp index is off of 0
             writeValueToList(pThreadData, arrayList, val, &innerVal, rowNumber, 1);
          }
 
@@ -1346,6 +1530,18 @@ bool JsonValue::writeValueToList(tThreadData *pThreadData, EXTqlist *list, Json:
    }
    else { // Regular value
       if (row > 0 && col > 0) { // Can only write regular value if column has already been created
+         // The column type comes from the first row: widen a 32 bit Integer column if this value needs 64 bits
+         if (!fitsInOmnisInt(*val)) {
+            ffttype colType;
+            qshort colSubType;
+            list->getColType(col, colType, colSubType);
+            if (colType == fftInteger && colSubType != dpF64bitinteger) {
+               str255 name;
+               list->getCol(col, qfalse, name);
+               list->setCol(col, &name, fftInteger, dpF64bitinteger, 0, qfalse);
+            }
+         }
+
          EXTfldval tempVal;
          getEXTFldValFromValue(pThreadData, tempVal, val);
          list->putColVal(row, col, tempVal);

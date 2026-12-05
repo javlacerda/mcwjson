@@ -7,9 +7,23 @@
 
 #include <boost/smart_ptr.hpp>
 
-#include "value.h"
+#include <json/json.h>
+
+#include <vector>
 
 typedef unsigned int UInt;
+
+//--------------------------------------------------------------------------------
+// One step from a value to one of its children: an array index or an object key
+//--------------------------------------------------------------------------------
+struct JsonPathStep
+{
+   bool isIndex;
+   Json::UInt index;
+   std::string key;
+};
+
+typedef std::vector<JsonPathStep> JsonPath;
 
 //--------------------------------------------------------------------------------
 const qshort kConstValueTypeStart = 23001;
@@ -36,7 +50,7 @@ public:
 
    Json::Value &getJsonValue();
    void setJsonValue(boost::shared_ptr<Json::Value> newValue);
-   void setJsonValue(boost::shared_ptr<Json::Value> newValue, Json::Value *posPointer);
+   void setJsonValue(boost::shared_ptr<Json::Value> newValue, const JsonPath &newPath);
 
    virtual qlong methodCall(tThreadData *pThreadData);
 
@@ -45,10 +59,13 @@ public:
 
 private:
    boost::shared_ptr<Json::Value> document; // Pointer to the root of the document, shared pointer for easy life-time management.
-   Json::Value *jsonValue; // Pointer to the current position in the object
+   JsonPath path; // Steps from the root of the document to the current position
+   Json::Value *jsonValue; // Current position, resolved from path at the start of each call (never kept across calls)
+   Json::Value detached; // Stand-in for the current position when path no longer exists in the document
    std::string errorMessage;
    bool error;
 
+   bool resolvePath(bool create);
    void propertyValueType(EXTfldval &);
    void propertyValueTypeDesc(EXTfldval &);
 
@@ -106,7 +123,7 @@ private:
    // EXTfldval conversions
    void getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, UInt indexValue);
    void getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, std::string keyValue);
-   void getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, Json::Value *posPointer);
+   void getEXTfldvalForValue(tThreadData *pThreadData, EXTfldval &retVal, const JsonPathStep &step);
 
    void setValueFromEXTfldval(tThreadData *pThreadData, EXTfldval &);
    void setValueFromParameter(tThreadData *pThreadData, qshort paramNumber);
@@ -115,6 +132,7 @@ private:
    void getValueFromEXTFldVal(tThreadData *pThreadData, EXTfldval &fVal, Json::Value &val, std::string label);
    void getEXTFldValFromValue(tThreadData *pThreadData, EXTfldval &fVal, Json::Value *val);
    qshort addColForValue(EXTqlist *list, Json::Value *val, str255 &colName);
+   EXTqlist *getListForColumn(EXTqlist *list, qlong row, qshort col, EXTfldval &colVal);
    bool writeValueToList(tThreadData *pThreadData, EXTqlist *list, Json::Value *parent, Json::Value *val, qlong row, qshort col, const char *parentName = 0);
 
    void methodGetErrorMessage(tThreadData *pThreadData);

@@ -1,6 +1,8 @@
 #include "OmnisTools.h"
 
 #include <boost/lexical_cast.hpp>
+#include <charconv>
+#include <cmath>
 #include <regex>
 
 #include <dmconst.he>
@@ -179,16 +181,39 @@ void getEXTFldValFromInt(EXTfldval &fVal, int i)
 }
 
 /*
-** Return a C++ long from an EXTfldval
+** Get an EXTfldval (64 bit Integer) for a C++ int64
 */
-double getDoubleFromEXTFldVal(EXTfldval& fVal) 
+void getEXTFldValFromInt64(EXTfldval &fVal, int64_t i)
 {
-    qreal omnReal; 
-    qshort dp;
-    fVal.getNum(omnReal, dp);
+   fVal.setLong64(static_cast<qlong64>(i));
+}
 
-    double retDbl = static_cast<double>(omnReal);
-    return retDbl;
+/*
+** Return a C++ double from an EXTfldval.
+** For Numbers with a fixed number of decimal places (0dp to 14dp), the value Omnis returns can be one binary step away
+** from the decimal value it shows (e.g. 9.360000000000001 for 9.36 in a 4dp field). The value is rounded to its decimal
+** places, which gives the double closest to the decimal number. Floating numbers are returned as they are.
+*/
+double getDoubleFromEXTFldVal(EXTfldval& fVal)
+{
+   qreal omnReal;
+   qshort dp;
+   fVal.getNum(omnReal, dp);
+
+   double value = static_cast<double>(omnReal);
+
+   qshort decimals = dp & dpFmask;
+   if (decimals < dpFloat && std::isfinite(value)) {
+      char buffer[64];
+      std::to_chars_result text = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::fixed, decimals);
+      if (text.ec == std::errc()) { // Very large values do not fit in the buffer, but they have no decimal part to round
+         double rounded;
+         if (std::from_chars(buffer, text.ptr, rounded).ec == std::errc())
+            value = rounded;
+      }
+   }
+
+   return value;
 }
 
 /*

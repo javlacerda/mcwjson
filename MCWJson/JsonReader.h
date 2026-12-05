@@ -1,7 +1,7 @@
 #ifndef _JSON_READER_H
 #define _JSON_READER_H
 
-#include "reader.h"
+#include <json/json.h>
 
 #include <extcomp.he>
 #include "NVObjBase.h"
@@ -23,7 +23,6 @@ public:
     qlong methodCall(tThreadData* pThreadData);
 
 private:
-	Json::Reader jsonReader;
    std::string errorMessage;
 
 	bool methodParse(tThreadData *);
